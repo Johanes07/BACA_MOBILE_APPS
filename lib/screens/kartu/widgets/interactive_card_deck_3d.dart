@@ -42,7 +42,7 @@ class _InteractiveCardDeck3DState extends State<InteractiveCardDeck3D>
   late List<int> _deckOrder;
   List<int>? _nextOrder;
 
-  double _dragX = 0.0;
+  final ValueNotifier<double> _dragX = ValueNotifier<double>(0.0);
   double _snapStartX = 0.0;
   double _shuffleStartX = 0.0;
   int _shuffleDir = -1; // -1 = swing left, +1 = swing right
@@ -62,7 +62,7 @@ class _InteractiveCardDeck3DState extends State<InteractiveCardDeck3D>
       duration: const Duration(milliseconds: 360),
     )..addStatusListener((status) {
         if (status == AnimationStatus.completed) {
-          _dragX = 0.0;
+          _dragX.value = 0.0;
           _snapBackController.reset();
         }
       });
@@ -77,7 +77,7 @@ class _InteractiveCardDeck3DState extends State<InteractiveCardDeck3D>
           _nextOrder = null;
           _movingCardIndex = null;
           _notifyOnComplete = false;
-          _dragX = 0.0;
+          _dragX.value = 0.0;
           _shuffleController.reset();
 
           if (committed != null) {
@@ -94,6 +94,7 @@ class _InteractiveCardDeck3DState extends State<InteractiveCardDeck3D>
     _animListenable = Listenable.merge([
       _shuffleController,
       _snapBackController,
+      _dragX,
     ]);
   }
 
@@ -126,6 +127,7 @@ class _InteractiveCardDeck3DState extends State<InteractiveCardDeck3D>
 
   @override
   void dispose() {
+    _dragX.dispose();
     _snapBackController.dispose();
     _shuffleController.dispose();
     super.dispose();
@@ -155,31 +157,30 @@ class _InteractiveCardDeck3DState extends State<InteractiveCardDeck3D>
       final t = Curves.easeOutBack.transform(_snapBackController.value);
       return _snapStartX * (1.0 - t);
     }
-    return _dragX;
+    return _dragX.value;
   }
 
   void _onDragStart(DragStartDetails details) {
     if (_isShuffling) return;
     if (_isSnappingBack) {
-      _dragX = _currentDragX;
+      _dragX.value = _currentDragX;
       _snapBackController.stop();
     }
   }
 
   void _onDragUpdate(DragUpdateDetails details) {
     if (_isShuffling) return;
-    setState(() {
-      _dragX += details.delta.dx;
-    });
+    _dragX.value += details.delta.dx;
   }
 
   void _onDragEnd(DragEndDetails details) {
     if (_isShuffling) return;
     final vx = details.velocity.pixelsPerSecond.dx;
-    final shouldCycle = _dragX.abs() > 54 || vx.abs() > 320;
+    final dragVal = _dragX.value;
+    final shouldCycle = dragVal.abs() > 54 || vx.abs() > 320;
 
     if (shouldCycle && widget.cards.length > 1) {
-      final dir = (_dragX != 0 ? _dragX : vx) < 0 ? -1 : 1;
+      final dir = (dragVal != 0 ? dragVal : vx) < 0 ? -1 : 1;
       // Both left & right swipe bring the card directly behind (_deckOrder[1])
       // to the front while tucking the current front card to the very back.
       _startShuffle(
@@ -188,7 +189,7 @@ class _InteractiveCardDeck3DState extends State<InteractiveCardDeck3D>
         notifyParent: true,
       );
     } else {
-      _snapStartX = _dragX;
+      _snapStartX = dragVal;
       _snapBackController.forward(from: 0.0);
     }
   }
@@ -335,7 +336,7 @@ class _InteractiveCardDeck3DState extends State<InteractiveCardDeck3D>
 
                     return Positioned(
                       key: ValueKey('deck_slot_$cardIndex'),
-                      top: ty,
+                      top: 0,
                       width: cardWidth,
                       child: GestureDetector(
                         onTap: isActiveFront
@@ -349,7 +350,7 @@ class _InteractiveCardDeck3DState extends State<InteractiveCardDeck3D>
                           alignment: Alignment.center,
                           transform: Matrix4.identity()
                             ..setEntry(3, 2, 0.0014)
-                            ..translateByDouble(tx, 0.0, 0.0, 1.0)
+                            ..translateByDouble(tx, ty, 0.0, 1.0)
                             ..rotateZ(rotateZ)
                             ..rotateY(rotateY)
                             ..scaleByDouble(scale, scale, 1.0, 1.0),
@@ -362,9 +363,9 @@ class _InteractiveCardDeck3DState extends State<InteractiveCardDeck3D>
                               if (dimOpacity > 0.005)
                                 Positioned.fill(
                                   child: IgnorePointer(
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(22),
-                                      child: ColoredBox(
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(22),
                                         color: Colors.black
                                             .withValues(alpha: dimOpacity),
                                       ),

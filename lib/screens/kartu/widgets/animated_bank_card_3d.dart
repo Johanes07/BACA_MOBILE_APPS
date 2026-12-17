@@ -261,8 +261,8 @@ class _AnimatedBankCard3DState extends State<AnimatedBankCard3D>
                       ? const Color(0xFF64748B)
                       : cardState.glowColor)
                   .withValues(alpha: widget.isActive ? 0.34 : 0.16),
-              blurRadius: widget.isActive ? 26 : 14,
-              offset: Offset(0, widget.isActive ? 14 : 6),
+              blurRadius: widget.isActive ? 18 : 10,
+              offset: Offset(0, widget.isActive ? 10 : 5),
             ),
           ],
         ),
@@ -277,6 +277,7 @@ class _AnimatedBankCard3DState extends State<AnimatedBankCard3D>
                 child: Image.asset(
                   card.assetPath,
                   fit: BoxFit.contain,
+                  cacheWidth: 960,
                 ),
               ),
 
@@ -507,9 +508,9 @@ class _AnimatedBankCard3DState extends State<AnimatedBankCard3D>
           ),
           boxShadow: [
             BoxShadow(
-              color: cardState.glowColor.withValues(alpha: 0.34),
-              blurRadius: 26,
-              offset: const Offset(0, 14),
+              color: cardState.glowColor.withValues(alpha: 0.30),
+              blurRadius: 18,
+              offset: const Offset(0, 10),
             ),
           ],
         ),
